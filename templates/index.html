@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Interactive .eml Forensic Investigation Lab{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+  <div class="hero-eyebrow">Evidence-Centric Email Threat Investigation Lab</div>
+  <h1>Multi-Layer Subjective Logic Belief Fusion Engine</h1>
+  <p class="hero-sub">
+    Upload a real <code>.eml</code> file or paste raw RFC 5321/5322 email text to execute all 6 pipeline stages (Blocks 100&ndash;500),
+    inspect MIME/SHA-256 provenance, trust discounting, CBF/WBF fusion, Beta credible intervals, and persist to MongoDB.
+  </p>
+  <div class="hero-actions">
+    <a href="{{ url_for('main.patent_viewer') }}" class="btn btn-secondary">Read Full Patent &amp; FIG. 1&ndash;5</a>
+    <a href="{{ url_for('main.history') }}" class="btn btn-outline">View MongoDB History</a>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2>Submit <code>.eml</code> Case File</h2>
+      <p class="muted">Load one of the 4 patent test scenarios, upload a <code>.eml</code> file, or edit raw email content directly.</p>
+    </div>
+  </div>
+
+  <div class="scenario-bar">
+    <span class="scenario-label">Load Sample <code>.eml</code>:</span>
+    {% for sc in scenarios %}
+      <a href="{{ url_for('main.index', scenario=sc.scenario_key) }}"
+         class="btn btn-sm {% if form_data.scenario_key == sc.scenario_key %}btn-primary{% else %}btn-outline{% endif %}">
+        {{ sc.title.split(':')[0] }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <form method="POST" action="{{ url_for('main.index') }}" enctype="multipart/form-data" class="lab-form">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="title">Investigation Title</label>
+        <input type="text" id="title" name="title" value="{{ form_data.title }}" required />
+      </div>
+      <div class="form-group">
+        <label for="eml_file">Upload Real <code>.eml</code> File (optional — overrides text box if selected)</label>
+        <input type="file" id="eml_file" name="eml_file" accept=".eml,.txt" />
+      </div>
+    </div>
+
+    <input type="hidden" name="scenario_key" value="{{ form_data.scenario_key }}" />
+
+    <div class="form-group">
+      <label for="raw_eml">Raw <code>.eml</code> Content (Headers, MIME Body, URLs, Attachments)</label>
+      <textarea id="raw_eml" name="raw_eml" rows="13">{{ form_data.raw_eml }}</textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Run 6-Stage Belief Fusion Pipeline &amp; Save to MongoDB</button>
+  </form>
+</section>
+
+{% if result %}
+  {% set inv = result %}
+  {% include "partials/pipeline_trace.html" %}
+{% endif %}
+{% endblock %}

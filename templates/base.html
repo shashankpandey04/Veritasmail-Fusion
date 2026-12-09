@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}VeritasMail // Plain-English Email Safety Check{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+</head>
+<body class="bg-[#FAF9F6] text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-8">
+        <a href="{{ url_for('main.landing') }}" class="flex items-center gap-2.5 group">
+          <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 via-violet-600 to-rose-500 text-white font-bold text-xs flex items-center justify-center shadow-sm">
+            VM
+          </span>
+          <span class="font-bold text-slate-900 tracking-tight text-base">VeritasMail</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-1">
+          <a href="{{ url_for('main.landing') }}"
+             class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {% if request.endpoint == 'main.landing' %}bg-blue-50 text-blue-700{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+            Home
+          </a>
+          <a href="{{ url_for('main.investigate') }}"
+             class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {% if request.endpoint == 'main.investigate' %}bg-blue-50 text-blue-700{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+            Check an Email
+          </a>
+          <a href="{{ url_for('main.cases_list') }}"
+             class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {% if request.endpoint in ['main.cases_list', 'main.case_detail'] %}bg-blue-50 text-blue-700{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+            Past Checks
+          </a>
+          <a href="{{ url_for('main.kb_manager') }}"
+             class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {% if request.endpoint == 'main.kb_manager' %}bg-blue-50 text-blue-700{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+            Saved Rules
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border {% if db_connected %}bg-emerald-50 border-emerald-200 text-emerald-700{% else %}bg-rose-50 border-rose-200 text-rose-700{% endif %}" title="{{ db_status_message }}">
+          <span class="w-2 h-2 rounded-full {% if db_connected %}bg-emerald-500{% else %}bg-rose-500{% endif %}"></span>
+          <span>{% if db_connected %}Database Ready{% else %}Database Offline{% endif %}</span>
+        </div>
+
+        <a href="{{ url_for('main.investigate') }}"
+           class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 shadow-sm transition-all">
+          Check an Email &rarr;
+        </a>
+      </div>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-4 space-y-2">
+        {% for category, message in messages %}
+          <div class="px-4 py-2.5 rounded-lg text-sm font-medium border {% if category == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800{% elif category == 'warning' %}bg-amber-50 border-amber-200 text-amber-800{% else %}bg-rose-50 border-rose-200 text-rose-800{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <span>VeritasMail &mdash; Clear, honest email safety checks explained in everyday English.</span>
+      <span>Saved in MongoDB &bull; Live website &amp; link checks</span>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

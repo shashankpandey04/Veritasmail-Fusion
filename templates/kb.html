@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Saved Rules // VeritasMail{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-widest text-emerald-600">Settings &amp; Saved Lists</span>
+      <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 mt-0.5">Saved Rules &amp; Known Senders</h1>
+      <p class="text-sm text-slate-600 mt-1">Customize which email-sending services are shared, which links or files are known safe or unsafe, and when to hold or block an email.</p>
+    </div>
+    <form action="{{ url_for('main.seed_database') }}" method="POST">
+      <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:border-blue-400 hover:text-blue-700">
+        Reset to Default Rules
+      </button>
+    </form>
+  </div>
+
+  <!-- Risk Thresholds -->
+  <form method="POST" action="{{ url_for('main.kb_manager') }}" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+    <input type="hidden" name="kb_action" value="update_policies" />
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-bold text-lg text-slate-900">When Should We Hold or Block an Email?</h2>
+      <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700">Save Settings</button>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200">
+        <label class="block text-xs font-bold uppercase text-amber-800 mb-1">Hold for Closer Look Above (0&ndash;1)</label>
+        <input type="number" step="0.01" min="0" max="1" name="quarantine_threshold" value="{{ kb.policies.quarantine_threshold }}"
+               class="w-full px-3 py-2 text-sm font-mono bg-white border border-amber-300 rounded-lg" />
+      </div>
+      <div class="p-4 rounded-xl bg-rose-50/70 border border-rose-200">
+        <label class="block text-xs font-bold uppercase text-rose-800 mb-1">Block / Do Not Trust Above (0&ndash;1)</label>
+        <input type="number" step="0.01" min="0" max="1" name="block_threshold" value="{{ kb.policies.block_threshold }}"
+               class="w-full px-3 py-2 text-sm font-mono bg-white border border-rose-300 rounded-lg" />
+      </div>
+      <div class="p-4 rounded-xl bg-violet-50/70 border border-violet-200">
+        <label class="block text-xs font-bold uppercase text-violet-800 mb-1">Hold When Missing Too Much Info (0&ndash;1)</label>
+        <input type="number" step="0.01" min="0" max="1" name="high_uncertainty_threshold" value="{{ kb.policies.high_uncertainty_threshold }}"
+               class="w-full px-3 py-2 text-sm font-mono bg-white border border-violet-300 rounded-lg" />
+      </div>
+    </div>
+  </form>
+
+  <!-- Sending Services -->
+  <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+    <h2 class="font-bold text-lg text-slate-900">Known Email-Sending Services (Shared vs. Private)</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-200 text-slate-500 font-bold uppercase">
+            <th class="py-2.5 pr-3">Service Name</th>
+            <th class="py-2.5 pr-3">Type</th>
+            <th class="py-2.5 pr-3">Trust Reduction</th>
+            <th class="py-2.5">Domain / Relay Names</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for r in kb.infra_profiles %}
+          <tr>
+            <td class="py-2.5 pr-3 font-semibold text-slate-800">{{ r.provider }} <span class="font-mono text-slate-400">({{ r.asn }})</span></td>
+            <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-semibold {% if r.tenant_type != 'private' %}bg-amber-100 text-amber-800{% else %}bg-emerald-100 text-emerald-700{% endif %}">{{ 'Shared Service' if r.tenant_type != 'private' else 'Private Server' }}</span></td>
+            <td class="py-2.5 pr-3 font-mono">{{ (r.discount_gamma * 100)|round|int }}%</td>
+            <td class="py-2.5 font-mono text-slate-600">{{ r.relay_signatures|join(', ') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form method="POST" action="{{ url_for('main.kb_manager') }}" class="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+      <input type="hidden" name="kb_action" value="add_infra" />
+      <input type="text" name="asn" placeholder="Network ID (optional)" class="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />
+      <input type="text" name="provider" placeholder="Service Name" required class="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />
+      <select name="tenant_type" class="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"><option value="shared_saas">Shared Service</option><option value="private">Private Server</option></select>
+      <input type="number" step="0.05" min="0" max="1" name="discount_gamma" value="0.75" class="w-20 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />
+      <input type="text" name="relay_signatures" placeholder="Domain names (comma-separated)" class="flex-1 min-w-[180px] px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />
+      <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white hover:bg-violet-700">+ Add Service</button>
+    </form>
+  </div>
+
+  <!-- Links & Files List -->
+  <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+    <h2 class="font-bold text-lg text-slate-900">Known Safe &amp; Unsafe Links or Files</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-200 text-slate-500 font-bold uppercase">
+            <th class="py-2.5 pr-3">Link / Website / File ID</th><th class="py-2.5 pr-3">Kind</th><th class="py-2.5 pr-3">Status</th><th class="py-2.5">Source</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for t in kb.threat_intel %}
+          <tr>
+            <td class="py-2.5 pr-3 font-mono text-slate-800 break-all">{{ t.indicator }}</td>
+            <td class="py-2.5 pr-3 font-mono">{{ t.type }}</td>
+            <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-semibold {% if t.verdict == 'malicious' %}bg-rose-100 text-rose-700{% else %}bg-emerald-100 text-emerald-700{% endif %}">{{ 'Unsafe / Scam' if t.verdict == 'malicious' else 'Known Safe' }}</span></td>
+            <td class="py-2.5 text-slate-600">{{ t.source }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form method="POST" action="{{ url_for('main.kb_manager') }}" class="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+      <input type="hidden" name="kb_action" value="add_ti" />
+      <input type="text" name="indicator" placeholder="Website link, domain, or file ID" required class="flex-1 min-w-[240px] px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />
+      <select name="ind_type" class="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"><option value="url">url</option><option value="domain">domain</option><option value="sha256">file hash</option></select>
+      <select name="verdict" class="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"><option value="malicious">Unsafe / Scam</option><option value="known_safe">Known Safe</option></select>
+      <input type="text" name="source" value="User Rule" class="px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />
+      <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white hover:bg-rose-700">+ Add Item</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

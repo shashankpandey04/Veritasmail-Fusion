@@ -1,0 +1,67 @@
+/* Vibrant Editorial Product Styles */
+:root {
+  --canvas: #FAF9F6;
+  --surface: #FFFFFF;
+  --tint-indigo: #F5F7FF;
+  --ink: #111827;
+  --muted: #475569;
+  --cobalt: #2563EB;
+  --violet: #6D28D9;
+  --coral: #E11D48;
+  --emerald: #059669;
+  --amber: #D97706;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Raw .eml Line Inspector Highlight */
+.eml-line {
+  display: flex;
+  padding: 3px 12px;
+  border-left: 3px solid transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.eml-line:hover {
+  background-color: #F1F5F9;
+}
+.eml-line.highlighted {
+  background-color: #FEF3C7;
+  border-left-color: #D97706;
+}
+
+/* Subjective Logic Stacked Bar */
+.bdu-bar {
+  display: flex;
+  height: 9px;
+  width: 100%;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.seg-b { background-color: #E11D48; }
+.seg-d { background-color: #059669; }
+.seg-u { background-color: #D97706; }
+
+/* File Parsing Spinner */
+.spinner-sm {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #BFDBFE;
+  border-top-color: #2563EB;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Subtle Hover Lift */
+.stage-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.stage-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.08), 0 4px 10px -4px rgba(0, 0, 0, 0.04);
+}

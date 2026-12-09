@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}VeritasMail // Plain-English Email Safety Check{% endblock %}
+
+{% block content %}
+<section class="relative overflow-hidden bg-gradient-to-b from-[#F5F7FF] via-[#FAF9F6] to-[#FAF9F6] border-b border-slate-200/70">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-18">
+    <div class="max-w-3xl">
+      <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
+        Find out if an email is safe
+        <span class="bg-gradient-to-r from-blue-600 via-violet-600 to-rose-600 bg-clip-text text-transparent">or NOT</span>
+      </h1>
+      <p class="mt-5 text-lg text-slate-600 leading-relaxed">
+        Upload any saved <code class="font-mono text-sm bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded">.eml</code> email file or paste its text.
+        We check who really sent it, whether it came from a shared bulk-sending service, what the wording is asking you to do,
+        and whether its links or files are safe - then give you a clear recommendation you can actually understand.
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center gap-3.5">
+        <a href="{{ url_for('main.investigate') }}"
+           class="px-6 py-3 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 shadow-md shadow-blue-600/20 transition-all">
+          Check an Email Now &rarr;
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="bg-white border border-amber-200/80 rounded-2xl p-5 shadow-sm stage-card">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 font-bold text-sm flex items-center justify-center mb-3">?</div>
+        <h3 class="font-bold text-slate-900 text-base">Unseen Doesn't Mean Safe</h3>
+        <p class="mt-1.5 text-sm text-slate-600">If an email has a brand-new link we've never seen before, we treat it as "unknown" instead of pretending it's safe.</p>
+      </div>
+
+      <div class="bg-white border border-violet-200/80 rounded-2xl p-5 shadow-sm stage-card">
+        <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 font-bold text-sm flex items-center justify-center mb-3">&#9878;</div>
+        <h3 class="font-bold text-slate-900 text-base">Shared Sending Services</h3>
+        <p class="mt-1.5 text-sm text-slate-600">Anyone can sign up for shared email services (like Gmail, Outlook, or Amazon SES), so we don't blindly trust their sender stamps.</p>
+      </div>
+
+      <div class="bg-white border border-rose-200/80 rounded-2xl p-5 shadow-sm stage-card">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 font-bold text-sm flex items-center justify-center mb-3">!</div>
+        <h3 class="font-bold text-slate-900 text-base">Handling Mixed Clues</h3>
+        <p class="mt-1.5 text-sm text-slate-600">When some clues look normal and others raise a red flag, we weigh the stronger warning signs carefully instead of letting them cancel out.</p>
+      </div>
+
+      <div class="bg-white border border-emerald-200/80 rounded-2xl p-5 shadow-sm stage-card">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center justify-center mb-3">&#10003;</div>
+        <h3 class="font-bold text-slate-900 text-base">Clear Proof Every Time</h3>
+        <p class="mt-1.5 text-sm text-slate-600">Every result explains what we checked, what we found, and why it matters&mdash;with a toggle if you want to inspect the raw technical details.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-widest text-blue-600">Step by Step</span>
+      <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 mt-1">How We Check Every Email</h2>
+    </div>
+    <a href="{{ url_for('main.investigate') }}" class="text-sm font-semibold text-blue-600 hover:text-blue-800">Check an email now &rarr;</a>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 stage-card">
+      <span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">Step 1</span>
+      <h3 class="font-bold text-slate-900 text-lg mt-3">Read the Email</h3>
+      <p class="mt-2 text-sm text-slate-600">We open the saved email, list every line, pull out all web links, and inspect any attached files.</p>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 stage-card">
+      <span class="px-2.5 py-1 rounded-full bg-cyan-100 text-cyan-800 text-xs font-bold">Step 2</span>
+      <h3 class="font-bold text-slate-900 text-lg mt-3">Check Sender &amp; Websites</h3>
+      <p class="mt-2 text-sm text-slate-600">We compare the "From" address with the real return address, read the message for pressure tactics, and look up the websites live.</p>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 stage-card">
+      <span class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Step 3</span>
+      <h3 class="font-bold text-slate-900 text-lg mt-3">Weigh Each Clue</h3>
+      <p class="mt-2 text-sm text-slate-600">Each clue gets a simple rating: looks safe, looks risky, or not enough info yet.</p>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 stage-card">
+      <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Step 4</span>
+      <h3 class="font-bold text-slate-900 text-lg mt-3">Shared Service Check</h3>
+      <p class="mt-2 text-sm text-slate-600">If the email came through a shared sending service anyone can use, we lower how much we trust its sender stamps.</p>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 stage-card">
+      <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">Step 5</span>
+      <h3 class="font-bold text-slate-900 text-lg mt-3">Combine Mixed Clues</h3>
+      <p class="mt-2 text-sm text-slate-600">We combine all clues together to calculate an overall Risk Level (0&ndash;100) and a Likely Risk Range.</p>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 stage-card">
+      <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Step 6</span>
+      <h3 class="font-bold text-slate-900 text-lg mt-3">Clear Recommendation</h3>
+      <p class="mt-2 text-sm text-slate-600">You get a clear answer&mdash;<strong>Safe to Deliver</strong>, <strong>Hold for Closer Look</strong>, or <strong>Block / Do Not Trust</strong>&mdash;with everyday explanations.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

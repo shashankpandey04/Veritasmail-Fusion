@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Past Checks // VeritasMail{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-widest text-violet-600">Saved History</span>
+      <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 mt-0.5">Past Email Checks</h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="inline-flex rounded-xl bg-white border border-slate-200 p-1 text-xs font-semibold" id="verdictFilterGroup">
+        <button type="button" class="verdict-filter px-3 py-1.5 rounded-lg bg-slate-900 text-white" data-filter="ALL">All</button>
+        <button type="button" class="verdict-filter px-3 py-1.5 rounded-lg text-rose-700 hover:bg-rose-50" data-filter="BLOCK">Do Not Trust</button>
+        <button type="button" class="verdict-filter px-3 py-1.5 rounded-lg text-amber-700 hover:bg-amber-50" data-filter="QUARANTINE">Hold</button>
+        <button type="button" class="verdict-filter px-3 py-1.5 rounded-lg text-emerald-700 hover:bg-emerald-50" data-filter="DELIVER">Safe</button>
+      </div>
+      <input type="text" id="caseSearchInput" placeholder="Search title or sender..."
+             class="px-3.5 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 w-56" />
+      <a href="{{ url_for('main.investigate') }}" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700">+ Check an Email</a>
+    </div>
+  </div>
+
+  {% if cases %}
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+    <table class="w-full text-left border-collapse text-sm" id="casesTable">
+      <thead>
+        <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500">
+          <th class="py-3.5 px-4">Email / Name</th>
+          <th class="py-3.5 px-4">Sending Service</th>
+          <th class="py-3.5 px-4">Risk Level</th>
+          <th class="py-3.5 px-4">Likely Risk Range</th>
+          <th class="py-3.5 px-4">Recommended Action</th>
+          <th class="py-3.5 px-4">Your Notes</th>
+          <th class="py-3.5 px-4 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for c in cases %}
+        <tr class="case-row hover:bg-blue-50/30 transition-colors"
+            data-verdict="{{ c.block_500_report.badge|upper }}"
+            data-title="{{ c.title|lower }} {{ c.block_300_trust.provider|lower }} {{ c.block_200.block_201.from_domain|lower }}">
+          <td class="py-3.5 px-4">
+            <a href="{{ url_for('main.case_detail', inv_id=c._id) }}" class="font-bold text-slate-900 hover:text-blue-600">{{ c.title }}</a>
+            <div class="text-xs text-slate-500 mt-0.5">From: {{ c.block_200.block_201.from_domain }} &bull; {{ c.created_at[:10] }}</div>
+          </td>
+          <td class="py-3.5 px-4 text-xs">
+            <span class="font-semibold text-slate-800">{{ c.block_300_trust.provider }}</span>
+          </td>
+          <td class="py-3.5 px-4 font-mono text-xs tabular-nums">
+            <span class="font-bold text-slate-900 text-sm">{{ (c.block_400_fusion.threat_score_p * 100)|round|int }} / 100</span>
+          </td>
+          <td class="py-3.5 px-4 font-mono text-xs tabular-nums text-slate-600">
+            {{ (c.block_400_fusion.credible_interval.low * 100)|round|int }}% &ndash; {{ (c.block_400_fusion.credible_interval.high * 100)|round|int }}%
+          </td>
+          <td class="py-3.5 px-4">
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if c.block_500_report.badge == 'block' %}bg-rose-100 text-rose-700{% elif c.block_500_report.badge == 'quarantine' %}bg-amber-100 text-amber-800{% else %}bg-emerald-100 text-emerald-700{% endif %}">
+              {{ c.block_500_report.friendly_action or c.block_500_report.gateway_action }}
+            </span>
+          </td>
+          <td class="py-3.5 px-4 text-xs">
+            {% if c.review_status == 'approved' %}
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Approved by You</span>
+            {% elif c.review_status == 'rejected' %}
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Rejected by You</span>
+            {% else %}
+              <span class="text-slate-500">{{ c.triage_status or "Not reviewed" }}</span>
+            {% endif %}
+          </td>
+          <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
+            <button type="button" class="quick-review-btn px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100" data-case-id="{{ c._id }}" data-decision="approved" title="Approve & Trust Links">Approve</button>
+            <button type="button" class="quick-review-btn px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100" data-case-id="{{ c._id }}" data-decision="rejected" title="Reject & Block Links">Reject</button>
+            <a href="{{ url_for('main.case_detail', inv_id=c._id) }}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-blue-100 hover:text-blue-700">Open</a>
+            <form action="{{ url_for('main.case_delete', inv_id=c._id) }}" method="POST" class="inline" onsubmit="return confirm('Delete this saved check?');">
+              <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-500 hover:bg-rose-100 hover:text-rose-700">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-sm">
+    <h3 class="text-base font-bold text-slate-900">No saved checks yet</h3>
+    <p class="text-sm text-slate-500 mt-1">Upload an email in the checker to save your first result here.</p>
+    <a href="{{ url_for('main.investigate') }}" class="inline-block mt-4 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700">Check an Email &rarr;</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

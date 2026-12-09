@@ -1,0 +1,297 @@
+{# 6-Stage Visual Pipeline Stepper & Forensic Trace View (Block 100 -> Block 500) #}
+<div class="pipeline-stepper no-print">
+  <a href="#stage-0" class="step-pill">0. Block 100: Raw .eml</a>
+  <a href="#stage-1" class="step-pill">1. Block 200: 4-Layer Extraction</a>
+  <a href="#stage-2" class="step-pill">2. Block 401: Asymmetric OP</a>
+  <a href="#stage-3" class="step-pill">3. Block 300: Trust Discounting</a>
+  <a href="#stage-4" class="step-pill">4. Block 400: Belief Fusion</a>
+  <a href="#stage-5" class="step-pill">5. Block 500: Verdict &amp; Report</a>
+</div>
+
+<!-- Stage 5 Verdict Banner at Top for Immediate Triage -->
+<div class="verdict-banner verdict-{{ inv.stage5_report.gateway_action|lower }}">
+  <div>
+    <div class="verdict-eyebrow">Stage 5 — Block 501 ({{ inv.stage5_report.action_code }}) Gateway Decision</div>
+    <h2 class="verdict-title">{{ inv.stage5_report.gateway_action }}</h2>
+    <p class="verdict-rationale">{{ inv.stage5_report.rationale }}</p>
+  </div>
+  <div class="verdict-metrics">
+    <div class="metric-box">
+      <span class="metric-label">Threat Probability (p)</span>
+      <span class="metric-value">{{ "%.3f"|format(inv.stage4_fusion.threat_score_p) }}</span>
+    </div>
+    <div class="metric-box">
+      <span class="metric-label">95% Beta Credible Interval</span>
+      <span class="metric-value-sm">[{{ "%.3f"|format(inv.stage4_fusion.credible_interval.low) }}, {{ "%.3f"|format(inv.stage4_fusion.credible_interval.high) }}]</span>
+    </div>
+    <div class="metric-box">
+      <span class="metric-label">Conflict Metric (C)</span>
+      <span class="metric-value">{{ "%.3f"|format(inv.stage4_fusion.conflict_metric) }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- STAGE 0: Block 100 Raw .eml Inspector -->
+<section id="stage-0" class="card">
+  <div class="card-header">
+    <div>
+      <h3>Stage 0 — Block 100: Raw <code>.eml</code> Ingestion &amp; Artifact Indexing</h3>
+      <p class="muted">Click any Artifact Pointer badge or citation in Stage 5 to highlight the exact <code>.eml</code> line below.</p>
+    </div>
+    <span class="tag tag-info">{{ inv.stage0.total_lines }} Lines | {{ inv.stage0.urls|length }} URL(s) | {{ inv.stage0.attachments|length }} Attachment/Hash(es)</span>
+  </div>
+
+  <div class="pointer-strip">
+    {% for pid, art in inv.stage0.artifacts.items() %}
+      <button type="button" class="pointer-btn" data-line="{{ art.line_no }}" title="Line {{ art.line_no }}: {{ art.snippet }}">
+        <code>{{ pid }}</code> (L{{ art.line_no }})
+      </button>
+    {% endfor %}
+  </div>
+
+  {% if inv.stage0.attachments %}
+    <div style="margin: 0.75rem 0;">
+      <strong>Extracted Attachments / Hashes:</strong>
+      <table class="data-table">
+        <thead>
+          <tr><th>Pointer</th><th>Filename</th><th>MIME</th><th>Bytes</th><th>Computed SHA-256</th></tr>
+        </thead>
+        <tbody>
+          {% for att in inv.stage0.attachments %}
+          <tr>
+            <td><button type="button" class="pointer-btn" data-line="{{ att.line_no }}"><code>{{ att.pointer_id }}</code></button></td>
+            <td>{{ att.filename }}</td>
+            <td><code>{{ att.mime_type }}</code></td>
+            <td>{{ att.size_bytes }}</td>
+            <td><code class="wrap-code">{{ att.sha256 }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  <div class="eml-inspector" id="emlInspector">
+    {% for ln in inv.stage0.indexed_lines %}
+      <div class="eml-line" id="eml-line-{{ ln.line_no }}" data-line="{{ ln.line_no }}">
+        <span class="eml-ln">{{ ln.line_no }}</span>
+        <span class="eml-txt">{{ ln.text }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- STAGE 1: Block 200 4-Layer Extraction -->
+<section id="stage-1" class="card">
+  <div class="card-header">
+    <h3>Stage 1 — Block 200: 4-Layer Evidence Extraction &amp; Normalization</h3>
+  </div>
+  <div class="extract-grid">
+    <!-- 201 -->
+    <div class="subcard">
+      <h4>201 RFC 5321/5322 Header Analysis</h4>
+      <ul class="compact-list">
+        <li><strong>From Domain:</strong> <code>{{ inv.stage1.block_201.from_domain }}</code></li>
+        <li><strong>Return-Path:</strong> <code>{{ inv.stage1.block_201.return_path_domain }}</code>
+          {% if inv.stage1.block_201.return_path_mismatch %}<span class="badge badge-bad">Mismatch</span>{% endif %}
+        </li>
+        <li><strong>Reply-To:</strong> <code>{{ inv.stage1.block_201.reply_to_domain }}</code>
+          {% if inv.stage1.block_201.reply_to_mismatch %}<span class="badge badge-bad">Mismatch</span>{% endif %}
+        </li>
+        <li><strong>Message-ID Issue:</strong> {{ inv.stage1.block_201.missing_or_malformed_message_id }}</li>
+        <li><strong>Received Hops:</strong> {{ inv.stage1.block_201.received_hop_count }} | <strong>Origin ASN:</strong> <code>{{ inv.stage1.block_201.origin_asn }}</code></li>
+      </ul>
+    </div>
+
+    <!-- 202 -->
+    <div class="subcard">
+      <h4>202 SPF / DKIM / DMARC / ARC Seals</h4>
+      <ul class="compact-list">
+        {% for proto, info in inv.stage1.block_202.items() %}
+          <li>
+            <strong>{{ proto|upper }}:</strong>
+            <span class="badge {% if info.state == 'pass' %}badge-ok{% elif info.state in ['fail', 'softfail', 'permerror'] %}badge-bad{% else %}badge-muted{% endif %}">{{ info.state }}</span>
+            <button type="button" class="pointer-btn" data-line="{{ info.line_no }}"><code>{{ info.pointer_id }}</code></button>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- 203 -->
+    <div class="subcard">
+      <h4>203 Semantic NLP Intent (s_nlp = {{ "%.2f"|format(inv.stage1.block_203.s_nlp) }})</h4>
+      {% if inv.stage1.block_203.matched_phrases %}
+        <ul class="compact-list">
+          {% for mp in inv.stage1.block_203.matched_phrases %}
+            <li>
+              <strong>{{ mp.category }}</strong> (+{{ mp.weight }}): <code>{{ mp.matched_terms|join(', ') }}</code>
+              <button type="button" class="pointer-btn" data-line="{{ mp.line_no }}">L{{ mp.line_no }}</button>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No phishing, urgency, BEC, or credential-harvesting intent detected.</p>
+      {% endif %}
+    </div>
+
+    <!-- 204 -->
+    <div class="subcard">
+      <h4>204 Threat Intelligence (TI) Lookup</h4>
+      {% set all_ti = inv.stage1.block_204.url_results + inv.stage1.block_204.hash_results %}
+      {% if all_ti %}
+        <ul class="compact-list">
+          {% for ti in all_ti %}
+            <li>
+              <button type="button" class="pointer-btn" data-line="{{ ti.line_no }}"><code>{{ ti.pointer_id }}</code></button>
+              <span class="badge {% if ti.status == 'malicious' %}badge-bad{% elif ti.status in ['known_safe', 'benign'] %}badge-ok{% else %}badge-warn{% endif %}">{{ ti.status }}</span>
+              <code class="wrap-code">{{ ti.indicator[:48] }}</code>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No external URLs or attachment hashes extracted.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- STAGE 2 & 3: Asymmetric Opinions OP(b,d,u) -> Trust Discounted OP'(b',d',u') -->
+<section id="stage-2" class="card">
+  <div class="card-header">
+    <div>
+      <h3>Stage 2 (Block 401) &amp; Stage 3 (Block 300) — Asymmetric Opinions &amp; Context-Sensitive Trust Discounting</h3>
+      <p class="muted">
+        Infrastructure Detection (301):
+        <strong>{{ inv.stage3_trust.origin_asn }}</strong> ({{ inv.stage3_trust.provider }})
+        {% if inv.stage3_trust.is_shared_saas %}
+          &mdash; <span class="badge badge-warn">Path D: Shared SaaS Relay (&gamma; = {{ inv.stage3_trust.discount_gamma }})</span>
+        {% else %}
+          &mdash; <span class="badge badge-ok">Path C: Private Infrastructure (Passthrough)</span>
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div id="stage-3" class="opinions-grid">
+    {% for item in inv.stage3_trust.opinions %}
+    <div class="opinion-card">
+      <div class="opinion-head">
+        <strong>{{ item.label }}</strong>
+        <button type="button" class="pointer-btn" data-line="{{ item.line_no }}"><code>{{ item.pointer_id }}</code></button>
+      </div>
+      <div class="opinion-sub">{{ item.branch }}</div>
+
+      <div class="op-row">
+        <span>Initial OP(b, d, u)</span>
+        <span>({{ "%.2f"|format(item.opinion.b) }}, {{ "%.2f"|format(item.opinion.d) }}, {{ "%.2f"|format(item.opinion.u) }})</span>
+      </div>
+      <div class="bdu-bar">
+        <div class="seg-b" style="width: {{ (item.opinion.b * 100)|round(1) }}%"></div>
+        <div class="seg-d" style="width: {{ (item.opinion.d * 100)|round(1) }}%"></div>
+        <div class="seg-u" style="width: {{ (item.opinion.u * 100)|round(1) }}%"></div>
+      </div>
+
+      <div class="op-row" style="margin-top: 0.55rem;">
+        <span>Discounted OP'(b', d', u')</span>
+        <span>({{ "%.2f"|format(item.discounted_opinion.b) }}, {{ "%.2f"|format(item.discounted_opinion.d) }}, {{ "%.2f"|format(item.discounted_opinion.u) }})</span>
+      </div>
+      <div class="bdu-bar">
+        <div class="seg-b" style="width: {{ (item.discounted_opinion.b * 100)|round(1) }}%"></div>
+        <div class="seg-d" style="width: {{ (item.discounted_opinion.d * 100)|round(1) }}%"></div>
+        <div class="seg-u" style="width: {{ (item.discounted_opinion.u * 100)|round(1) }}%"></div>
+      </div>
+
+      <div class="discount-note {% if item.is_zero_day %}note-lock{% elif 'Path D' in item.discount_action %}note-saas{% endif %}">
+        {{ item.discount_action }} (w = {{ "%.2f"|format(item.reliability_weight) }})
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="legend">
+    <span><i class="swatch seg-b"></i> Belief b (Threat)</span>
+    <span><i class="swatch seg-d"></i> Disbelief d (Safety)</span>
+    <span><i class="swatch seg-u"></i> Uncertainty u (Epistemic Ignorance)</span>
+  </div>
+</section>
+
+<!-- STAGE 4: Block 400 Belief Fusion Math Trace -->
+<section id="stage-4" class="card">
+  <div class="card-header">
+    <h3>Stage 4 — Block 400: Subjective Logic Belief Fusion Math Trace</h3>
+    <span class="tag tag-info">{{ inv.stage4_fusion.selected_operator }}</span>
+  </div>
+
+  <div class="fusion-grid">
+    <div class="fusion-box">
+      <h4>403a Final Fused Opinion OP_FINAL(b, d, u)</h4>
+      <div class="big-tuple">
+        b = {{ "%.4f"|format(inv.stage4_fusion.op_final.b) }} |
+        d = {{ "%.4f"|format(inv.stage4_fusion.op_final.d) }} |
+        u = {{ "%.4f"|format(inv.stage4_fusion.op_final.u) }}
+      </div>
+      <div class="bdu-bar bdu-bar-lg">
+        <div class="seg-b" style="width: {{ (inv.stage4_fusion.op_final.b * 100)|round(1) }}%"></div>
+        <div class="seg-d" style="width: {{ (inv.stage4_fusion.op_final.d * 100)|round(1) }}%"></div>
+        <div class="seg-u" style="width: {{ (inv.stage4_fusion.op_final.u * 100)|round(1) }}%"></div>
+      </div>
+      <p style="margin-top: 0.65rem;">
+        <strong>Threat Sources:</strong> {{ inv.stage4_fusion.partition.threat_sources|join(', ') or 'None' }}<br />
+        <strong>Safety Sources:</strong> {{ inv.stage4_fusion.partition.safe_sources|join(', ') or 'None' }}<br />
+        <strong>Zero-Day Locked (u=1):</strong> {{ inv.stage4_fusion.partition.uncertain_sources|join(', ') or 'None' }}
+      </p>
+    </div>
+
+    <div class="fusion-box">
+      <h4>402a CBF vs 402b WBF &amp; Zadeh's Paradox Check</h4>
+      <p><strong>402a Cumulative (CBF):</strong> ({{ "%.4f"|format(inv.stage4_fusion.cbf_opinion.b) }}, {{ "%.4f"|format(inv.stage4_fusion.cbf_opinion.d) }}, {{ "%.4f"|format(inv.stage4_fusion.cbf_opinion.u) }})</p>
+      <p><strong>402b Weighted (WBF):</strong> ({{ "%.4f"|format(inv.stage4_fusion.wbf_opinion.b) }}, {{ "%.4f"|format(inv.stage4_fusion.wbf_opinion.d) }}, {{ "%.4f"|format(inv.stage4_fusion.wbf_opinion.u) }})</p>
+      <p><strong>Classical DST Conflict Mass K:</strong> <code>{{ "%.4f"|format(inv.stage4_fusion.classical_dst_conflict_k) }}</code> (WBF prevents normalization collapse)</p>
+      <p><strong>Beta(&alpha;, &beta;):</strong> &alpha; = {{ inv.stage4_fusion.beta_params.alpha }}, &beta; = {{ inv.stage4_fusion.beta_params.beta }}</p>
+    </div>
+  </div>
+</section>
+
+<!-- STAGE 5: Block 500 Beta Credible Interval Gauge & Provenance Report -->
+<section id="stage-5" class="card">
+  <div class="card-header">
+    <h3>Stage 5 — Block 500: Beta Credible Interval Gauge &amp; Provenance-Linked Forensic Report</h3>
+  </div>
+
+  <div class="ci-gauge-wrap">
+    <div class="ci-labels">
+      <span>0.00 (Safe)</span>
+      <span>0.35 (Quarantine)</span>
+      <span>0.70 (Block)</span>
+      <span>1.00 (Malicious)</span>
+    </div>
+    <div class="ci-track">
+      <div class="ci-band" style="left: {{ (inv.stage4_fusion.credible_interval.low * 100)|round(1) }}%; width: {{ ((inv.stage4_fusion.credible_interval.high - inv.stage4_fusion.credible_interval.low) * 100)|round(1) }}%;"></div>
+      <div class="ci-marker" style="left: {{ (inv.stage4_fusion.threat_score_p * 100)|round(1) }}%;" title="p = {{ inv.stage4_fusion.threat_score_p }}"></div>
+    </div>
+    <div class="muted" style="font-size: 0.85rem; margin-top: 0.35rem;">
+      Expected Threat Probability <strong>p = {{ "%.3f"|format(inv.stage4_fusion.threat_score_p) }}</strong> &bull;
+      95% Beta Credible Interval: <strong>[{{ "%.3f"|format(inv.stage4_fusion.credible_interval.low) }}, {{ "%.3f"|format(inv.stage4_fusion.credible_interval.high) }}]</strong>
+    </div>
+  </div>
+
+  <div class="forensic-summary" style="margin-top: 1rem;">{{ inv.stage5_report.plain_english_report }}</div>
+
+  <h4>503a Artifact Pointer Citations (Click to Highlight in Block 100)</h4>
+  <table class="data-table">
+    <thead>
+      <tr><th>Pointer</th><th>Line</th><th>Evidence Source</th><th>OP Initial &rarr; Discounted</th><th>Audit Note</th></tr>
+    </thead>
+    <tbody>
+      {% for cit in inv.stage5_report.citations %}
+      <tr>
+        <td><button type="button" class="pointer-btn" data-line="{{ cit.line_no }}"><code>{{ cit.pointer_id }}</code></button></td>
+        <td>L{{ cit.line_no }}</td>
+        <td><strong>{{ cit.label }}</strong></td>
+        <td><code>({{ "%.2f"|format(cit.op_initial.b) }}, {{ "%.2f"|format(cit.op_initial.d) }}, {{ "%.2f"|format(cit.op_initial.u) }})</code> &rarr; <code>({{ "%.2f"|format(cit.op_discounted.b) }}, {{ "%.2f"|format(cit.op_discounted.d) }}, {{ "%.2f"|format(cit.op_discounted.u) }})</code></td>
+        <td>{{ cit.note }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
